@@ -6,6 +6,7 @@ dist/
 
 # dependencies
 node_modules/
+voice-server/node_modules/
 
 # logs
 npm-debug.log*
@@ -16,9 +17,48 @@ pnpm-debug.log*
 # environment variables
 .env
 .env.production
+.env.local
+
+# Docker
+*.log
+docker-compose.override.yml
+.dockerignore
+
+# Data directories
+data/
+nginx/logs/
+nginx/ssl/
+
+# Certificate files
+*.pem
+*.key
+*.crt
+*.cert
 
 # macOS-specific files
 .DS_Store
 
-# Local Netlify folder
-.netlify
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# OS
+Thumbs.db
+
+# Backup files
+backup/
+*.backup
+*.bak
+
+# Testing
+coverage/
+.nyc_output/
+
+# Netlify
+.netlify/
+
+# SSL certificates
+ssl/
+letsencrypt/

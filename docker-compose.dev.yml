@@ -1,0 +1,59 @@
+version: '3.8'
+
+# Development override configuration
+# Use with: docker compose -f docker-compose.yml -f docker-compose.dev.yml up
+
+services:
+  # Development frontend with hot reload
+  frontend:
+    build:
+      context: .
+      dockerfile: Dockerfile.frontend
+      target: base  # Use base stage for development
+    volumes:
+      - .:/app  # Mount source code for hot reload
+      - /app/node_modules  # Anonymous volume for node_modules
+    environment:
+      - NODE_ENV=development
+      - CHOKIDAR_USEPOLLING=true  # Enable file watching
+    command: npm run dev -- --host 0.0.0.0
+    ports:
+      - "4321:4321"  # Expose port for direct access
+    stdin_open: true
+    tty: true
+
+  # Development voice server with hot reload
+  voice-server:
+    volumes:
+      - ./voice-server:/app  # Mount source for hot reload
+      - /app/node_modules
+    environment:
+      - NODE_ENV=development
+      - DEBUG=*
+    command: npm run dev
+    ports:
+      - "3000:3000"  # Expose port for development
+
+  # Disable health checks in development for faster startup
+  frontend:
+    healthcheck:
+      disable: true
+
+  voice-server:
+    healthcheck:
+      disable: true
+
+  # Development databases/volumes (if needed)
+  redis:
+    image: redis:7-alpine
+    container_name: redis-dev
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_dev_data:/data
+    profiles:
+      - dev-db
+
+volumes:
+  redis_dev_data:
+    driver: local
