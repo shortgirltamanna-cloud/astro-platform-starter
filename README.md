@@ -17,9 +17,25 @@ All commands are run from the root of the project, from a terminal:
 | `npm run astro ...`       | Run CLI commands like `astro add`, `astro check` |
 | `npm run astro -- --help` | Get help using the Astro CLI                     |
 
-## Deploying to Netlify
+## Deployment Options
+
+### Deploying to Netlify
 
 [![Deploy to Netlify](https://www.netlify.com/img/deploy/button.svg)](https://app.netlify.com/start/deploy?repository=https://github.com/netlify-templates/astro-platform-starter)
+
+### Oracle Cloud Deployment
+
+For a self-hosted deployment on Oracle Cloud's Always Free tier with Docker, see the comprehensive [Oracle Cloud Deployment Guide](./docs/oracle-cloud-deployment.md). This guide covers:
+
+- Setting up an Ampere A1 compute instance (2 vCPU, 12 GB RAM, free tier)
+- Installing Docker and Docker Compose
+- Configuring a free domain (DuckDNS or FreeDomain)
+- Obtaining TLS certificates automatically via Let's Encrypt
+- Deploying the full voice agent stack (Ollama, Whisper.cpp, Piper, Nginx)
+- Enabling auto-start on reboot via systemd
+- Monitoring and troubleshooting
+
+**Zero external API dependencies** — everything runs locally on your VM.
 
 ## Developing Locally
 
