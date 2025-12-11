@@ -1,0 +1,71 @@
+---
+import Layout from '../layouts/Layout.astro';
+
+const storagePath = import.meta.env.PUBLIC_STORAGE_PATH;
+---
+
+<Layout title="Call Logs - Nourian Voice Agent">
+    <h1 class="mb-10">Call Logs</h1>
+    <div class="space-y-6">
+        <p class="text-lg">
+            Review historical call records, call duration, outcomes, and agent performance metrics.
+        </p>
+        
+        <div class="bg-primary/10 border border-primary/50 rounded-lg p-6">
+            <h2 class="text-xl font-semibold mb-4">Recent Calls</h2>
+            <div class="overflow-x-auto">
+                <table class="w-full text-sm">
+                    <thead>
+                        <tr class="border-b border-primary/30">
+                            <th class="text-left py-3 px-4">Time</th>
+                            <th class="text-left py-3 px-4">Prospect</th>
+                            <th class="text-left py-3 px-4">Duration</th>
+                            <th class="text-left py-3 px-4">Outcome</th>
+                            <th class="text-left py-3 px-4">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr class="border-b border-primary/20 hover:bg-primary/5">
+                            <td class="py-3 px-4">No calls recorded yet</td>
+                            <td class="py-3 px-4">—</td>
+                            <td class="py-3 px-4">—</td>
+                            <td class="py-3 px-4">—</td>
+                            <td class="py-3 px-4">—</td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <div class="bg-primary/10 border border-primary/50 rounded-lg p-6">
+            <h2 class="text-xl font-semibold mb-4">Call Analytics</h2>
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+                <div class="bg-primary/5 p-4 rounded">
+                    <p class="text-primary/70 text-sm">Total Calls</p>
+                    <p class="text-2xl font-bold">0</p>
+                </div>
+                <div class="bg-primary/5 p-4 rounded">
+                    <p class="text-primary/70 text-sm">Avg Duration</p>
+                    <p class="text-2xl font-bold">—</p>
+                </div>
+                <div class="bg-primary/5 p-4 rounded">
+                    <p class="text-primary/70 text-sm">Success Rate</p>
+                    <p class="text-2xl font-bold">—</p>
+                </div>
+            </div>
+        </div>
+
+        <div class="bg-primary/10 border border-primary/50 rounded-lg p-6">
+            <h2 class="text-xl font-semibold mb-4">Storage Configuration</h2>
+            <div class="space-y-2 text-sm">
+                <p>
+                    <span class="text-primary">Storage Path:</span>{' '}
+                    <code class="bg-primary/10 px-2 py-1 rounded">{storagePath || 'Not configured'}</code>
+                </p>
+                <p class="text-gray-400">
+                    Configure the storage path in your .env file to persist call logs.
+                </p>
+            </div>
+        </div>
+    </div>
+</Layout>

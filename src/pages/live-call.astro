@@ -1,0 +1,44 @@
+---
+import Layout from '../layouts/Layout.astro';
+
+const signaling = import.meta.env.PUBLIC_SIGNALING_ENDPOINT;
+---
+
+<Layout title="Live Call - Nourian Voice Agent">
+    <h1 class="mb-10">Live Call</h1>
+    <div class="space-y-6">
+        <p class="text-lg">
+            Manage active voice calls with prospects in real-time. Monitor call progress, handle transfers, and access call controls.
+        </p>
+        
+        <div class="bg-primary/10 border border-primary/50 rounded-lg p-6">
+            <h2 class="text-xl font-semibold mb-4">Call Interface</h2>
+            <p class="mb-4">
+                The live call interface will appear here when a call is connected.
+            </p>
+            <div class="space-y-4">
+                <div class="h-32 bg-primary/5 rounded border border-primary/30 flex items-center justify-center">
+                    <p class="text-primary/70">Call Status: Idle</p>
+                </div>
+                <div class="flex gap-4">
+                    <button class="btn btn-primary">Initiate Call</button>
+                    <button class="btn" disabled>End Call</button>
+                    <button class="btn" disabled>Transfer</button>
+                </div>
+            </div>
+        </div>
+
+        <div class="bg-primary/10 border border-primary/50 rounded-lg p-6">
+            <h2 class="text-xl font-semibold mb-4">Configuration</h2>
+            <div class="space-y-2 text-sm">
+                <p>
+                    <span class="text-primary">Signaling Endpoint:</span>{' '}
+                    <code class="bg-primary/10 px-2 py-1 rounded">{signaling || 'Not configured'}</code>
+                </p>
+                <p class="text-gray-400">
+                    Configure the signaling endpoint in your .env file to enable live calls.
+                </p>
+            </div>
+        </div>
+    </div>
+</Layout>
