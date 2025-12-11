@@ -36,8 +36,37 @@ All commands are run from the root of the project, from a terminal:
 netlify link
 ```
 
-3. Run the Astro.js development server:
+3. (Optional) Set up local services for the voice agent feature. Create a `.env` file based on `.env.example` and configure the following local services:
+
+   **Ollama (LLM Service):**
+   ```bash
+   # Install Ollama from https://ollama.ai
+   # Pull a model (e.g., Mistral or Llama2)
+   ollama pull mistral
+   # Start Ollama in the background
+   ollama serve
+   # Ollama will be available at http://localhost:11434
+   ```
+
+   **Whisper (Speech-to-Text):**
+   Set up a local Whisper transcription service pointing to `WHISPER_TRANSCRIBE_URL`.
+
+   **Piper (Text-to-Speech):**
+   ```bash
+   # Clone and set up Piper from https://github.com/rhasspy/piper
+   # Start the Piper server locally (typically on port 8300)
+   # Update PIPER_TTS_URL and PIPER_VOICE in your .env
+   ```
+
+   Once all services are running locally, set `VOICE_AGENT_ENABLED=true` in your `.env` file to enable the voice agent feature.
+
+4. Run the Astro.js development server:
 
 ```
 npm run dev
 ```
+
+**Note for Netlify deployments:** The voice agent feature requires access to external LLM and TTS services. When deploying to Netlify, ensure that:
+- The `VOICE_AGENT_ENABLED` environment variable is set appropriately in your Netlify site settings.
+- If using local services, they must be accessible from Netlify's environment (typically not recommended for production; consider managed services instead).
+- The `PUBLIC_VOICE_AGENT_ENABLED` flag will be automatically derived from `VOICE_AGENT_ENABLED` and made available to the client.
