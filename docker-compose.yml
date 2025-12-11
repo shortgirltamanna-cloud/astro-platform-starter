@@ -1,0 +1,238 @@
+version: '3.8'
+
+services:
+  # Frontend - Astro application
+  frontend:
+    build:
+      context: .
+      dockerfile: Dockerfile.frontend
+    container_name: astro-frontend
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:4321/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 60s
+    environment:
+      - NODE_ENV=production
+      - PORT=4321
+    networks:
+      - app-network
+    # Don't expose ports directly, use nginx reverse proxy
+
+  # Voice Server - WebSocket server for voice processing
+  voice-server:
+    build:
+      context: ./voice-server
+      dockerfile: Dockerfile
+    container_name: voice-server
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:3000/healthz"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 60s
+    environment:
+      - NODE_ENV=production
+      - PORT=3000
+      - OLLAMA_HOST=ollama
+      - WHISPER_HOST=whispercpp
+      - PIPER_HOST=piper
+    volumes:
+      - voice_logs:/app/logs
+      - voice_tmp:/app/tmp
+    networks:
+      - app-network
+    depends_on:
+      ollama:
+        condition: service_healthy
+      whispercpp:
+        condition: service_healthy
+      piper:
+        condition: service_healthy
+
+  # Ollama - LLM inference server
+  ollama:
+    image: ollama/ollama:latest
+    container_name: ollama
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:11434/api/list"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 120s
+    volumes:
+      - ollama_models:/root/.ollama
+      - ./scripts/pull-models.sh:/pull-models.sh:ro
+    environment:
+      - OLLAMA_MODELS=/root/.ollama
+    networks:
+      - app-network
+    command: sh -c "chmod +x /pull-models.sh && /pull-models.sh && exec ollama serve"
+    # Internal network only - not exposed to host
+
+  # Whisper.cpp - Speech-to-text
+  whispercpp:
+    image: onerahmet/openai-whisper-asr-webservice:latest
+    container_name: whispercpp
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:9000/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 60s
+    volumes:
+      - whisper_models:/app/models
+      - call_recordings:/data/calls
+    environment:
+      - ASR_MODEL=base
+      - ASR_MODEL_PATH=/app/models
+      - ASR_TRANSCRIBE_PATH=/data/calls
+      - ASR_RESULT_PATH=/data/calls
+      - ASR_ENGINE=whisper.cpp
+    networks:
+      - app-network
+    # Internal network only
+
+  # Piper - Text-to-speech
+  piper:
+    image: rhasspy/piper:latest
+    container_name: piper
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "wget", "--spider", "-q", "http://localhost:5000/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 60s
+    volumes:
+      - piper_voices:/opt/piper/voices
+      - call_recordings:/data/calls
+    networks:
+      - app-network
+    # Internal network only
+
+  # Nginx - Reverse proxy and load balancer
+  nginx:
+    image: nginx:alpine
+    container_name: nginx
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "wget", "--spider", "-q", "http://localhost/healthz"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 30s
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./nginx/nginx.conf:/etc/nginx/nginx.conf:ro
+      - ./nginx/default.conf:/etc/nginx/conf.d/default.conf:ro
+      - nginx_logs:/var/log/nginx
+      - certbot_etc:/etc/letsencrypt
+      - certbot_var:/var/lib/letsencrypt
+      - webroot:/var/www/certbot
+    networks:
+      - app-network
+    depends_on:
+      frontend:
+        condition: service_healthy
+      voice-server:
+        condition: service_healthy
+
+  # Certbot - Let's Encrypt SSL certificate management
+  certbot:
+    image: certbot/certbot:latest
+    container_name: certbot
+    volumes:
+      - certbot_etc:/etc/letsencrypt
+      - certbot_var:/var/lib/letsencrypt
+      - webroot:/var/www/certbot
+    networks:
+      - app-network
+    profiles:
+      - ssl
+
+  # DuckDNS updater (optional)
+  duckdns:
+    image: linuxserver/duckdns:latest
+    container_name: duckdns
+    restart: unless-stopped
+    environment:
+      - PUID=1000
+      - PGID=1000
+      - TZ=UTC
+      - DUCKDNS_TOKEN=${DUCKDNS_TOKEN}
+      - DUCKDNS_SUBDOMAIN=${DUCKDNS_SUBDOMAIN:-your-subdomain}
+    networks:
+      - app-network
+    profiles:
+      - dns-updater
+
+  # Watchtower - Auto-update containers (optional)
+  watchtower:
+    image: containrrr/watchtower:latest
+    container_name: watchtower
+    restart: unless-stopped
+    environment:
+      - WATCHTOWER_CLEANUP=true
+      - WATCHTOWER_POLL_INTERVAL=86400
+      - WATCHTOWER_INCLUDE_STOPPED=true
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+    networks:
+      - app-network
+    profiles:
+      - auto-heal
+
+# Named volumes for data persistence
+volumes:
+  ollama_models:
+    driver: local
+    driver_opts:
+      type: none
+      o: bind
+      device: ./data/ollama
+  whisper_models:
+    driver: local
+    driver_opts:
+      type: none
+      o: bind
+      device: ./data/whisper
+  piper_voices:
+    driver: local
+    driver_opts:
+      type: none
+      o: bind
+      device: ./data/piper
+  call_recordings:
+    driver: local
+    driver_opts:
+      type: none
+      o: bind
+      device: ./data/calls
+  voice_logs:
+    driver: local
+  voice_tmp:
+    driver: local
+  nginx_logs:
+    driver: local
+  certbot_etc:
+    driver: local
+  certbot_var:
+    driver: local
+  webroot:
+    driver: local
+
+# Custom network
+networks:
+  app-network:
+    driver: bridge
+    ipam:
+      config:
+        - subnet: 172.20.0.0/16

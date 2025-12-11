@@ -1,0 +1,75 @@
+# Multi-stage build for Astro frontend
+FROM node:18-alpine AS base
+
+# Install build dependencies
+RUN apk add --no-cache \
+    python3 \
+    make \
+    g++
+
+WORKDIR /app
+
+# Copy package files
+COPY package.json package-lock.json ./
+
+# Install dependencies
+RUN npm ci && npm cache clean --force
+
+# Production stage
+FROM node:18-alpine AS production
+
+# Install runtime dependencies
+RUN apk add --no-cache \
+    tini \
+    dumb-init \
+    curl
+
+# Create non-root user
+RUN addgroup -g 1001 -S nodejs && \
+    adduser -S astroapp -u 1001
+
+WORKDIR /app
+
+# Copy production dependencies from base stage
+COPY --from=base --chown=astroapp:nodejs /app/node_modules ./node_modules
+
+# Copy application code
+COPY --chown=astroapp:nodejs . .
+
+# Build the application
+USER astroapp
+RUN npm run build
+
+# Production runtime stage
+FROM node:18-alpine AS runtime
+
+# Install runtime dependencies
+RUN apk add --no-cache \
+    tini \
+    dumb-init \
+    curl
+
+# Create non-root user
+RUN addgroup -g 1001 -S nodejs && \
+    adduser -S astroapp -u 1001
+
+WORKDIR /app
+
+# Copy built application
+COPY --from=production --chown=astroapp:nodejs /app/dist ./dist
+COPY --from=production --chown=astroapp:nodejs /app/node_modules ./node_modules
+
+# Add healthcheck
+HEALTHCHECK --interval=30s --timeout=10s --start-period=60s --retries=3 \
+    CMD curl -f http://localhost:4321/health || exit 1
+
+USER astroapp
+
+# Expose port
+EXPOSE 4321
+
+# Use tini as init system
+ENTRYPOINT ["tini", "--"]
+
+# Start the application
+CMD ["npm", "run", "preview", "--", "--host", "0.0.0.0"]
