@@ -7,7 +7,10 @@
         "start": "astro dev",
         "build": "astro build",
         "preview": "astro preview",
-        "astro": "astro"
+        "astro": "astro",
+        "voice-server": "cd services/voice-server && npm run dev",
+        "voice-server:start": "cd services/voice-server && npm start",
+        "voice-server:build": "cd services/voice-server && npm run build"
     },
     "dependencies": {
         "@astrojs/netlify": "^6.6.0",

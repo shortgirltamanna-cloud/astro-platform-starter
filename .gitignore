@@ -22,3 +22,10 @@ pnpm-debug.log*
 
 # Local Netlify folder
 .netlify
+
+# Voice Server specific ignores
+services/voice-server/node_modules/
+services/voice-server/dist/
+services/voice-server/.env
+services/voice-server/data/
+services/voice-server/logs/
